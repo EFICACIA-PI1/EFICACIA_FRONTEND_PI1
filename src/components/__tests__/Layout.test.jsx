@@ -21,6 +21,30 @@ describe('Layout', () => {
     expect(mocks.logout).toHaveBeenCalledTimes(1)
   })
 
+  it('collapses the sidebar and updates its accessible toggle label', () => {
+    render(
+      <MemoryRouter initialEntries={['/hoy']}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/hoy" element={<p>Contenido de hoy</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    )
+
+    const sidebar = screen.getAllByRole('navigation', { name: 'Navegación principal' })[0]
+    const collapseButton = screen.getByRole('button', { name: 'Colapsar barra lateral' })
+
+    expect(collapseButton).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(collapseButton)
+
+    const expandButton = screen.getByRole('button', { name: 'Expandir barra lateral' })
+    expect(expandButton).toHaveAttribute('aria-expanded', 'false')
+    expect(sidebar).toHaveClass('w-[72px]')
+    expect(screen.getAllByRole('link', { name: 'Hoy' })).toHaveLength(2)
+    expect(screen.getAllByRole('tooltip', { hidden: true }).map((tooltip) => tooltip.textContent)).toContain('Hoy')
+  })
+
   it('opens the mobile navigation and closes it after selecting a route', () => {
     render(
       <MemoryRouter initialEntries={['/hoy']}>

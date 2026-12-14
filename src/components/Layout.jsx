@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import useScrollLock from '../hooks/useScrollLock'
 import { Outlet, NavLink } from 'react-router-dom'
+import { NavArrowLeft, NavArrowRight } from 'iconoir-react'
 import Icon from './Icon'
 import { useAuth } from '../context/AuthContext'
 import logoHorizontal from '../assets/Logo/LogoHorizontal.webp'
+import logoIcon from '../assets/Logo/IconoEficacia.webp'
 
 const NAV_LINKS = [
   { to: '/hoy', label: 'Hoy', icon: 'today' },
@@ -13,19 +15,20 @@ const NAV_LINKS = [
   { to: '/perfil', label: 'Mi perfil', icon: 'user' },
 ]
 
-function Brand({ small = false }) {
+function Brand({ small = false, collapsed = false }) {
   return (
     <img
-      src={logoHorizontal}
+      src={collapsed ? logoIcon : logoHorizontal}
       alt="Eficacia"
-      className={`w-auto object-contain ${small ? 'h-11 -my-1' : 'h-16 -my-3'}`}
+      className={`object-contain ${small ? 'w-auto h-11 -my-1' : collapsed ? 'w-10 h-10' : 'w-auto h-10'}`}
     />
   )
 }
 
-function linkClass({ isActive }) {
+function linkClass({ isActive }, isCollapsed) {
   return [
-    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left',
+    'group relative w-full flex items-center gap-3 rounded-lg text-sm font-medium transition-all duration-150 text-left',
+    isCollapsed ? 'justify-center p-2.5' : 'px-3 py-2.5',
     isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:bg-gray-50',
   ].join(' ')
 }
@@ -36,29 +39,73 @@ const logoutButtonClass =
   'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-white hover:bg-white/15 transition-colors text-left'
 
 function Sidebar() {
+  const [isCollapsed, setIsCollapsed] = useState(false)
   const { logout } = useAuth()
+  const toggleLabel = isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'
+
   return (
     <nav
       aria-label="Navegación principal"
-      className="hidden lg:flex flex-col w-60 bg-white border-r h-screen sticky top-0 overflow-y-auto flex-shrink-0 border-edge"
+      className={`hidden lg:flex flex-col ${
+        isCollapsed ? 'w-[72px]' : 'w-60'
+      } bg-white border-r h-screen sticky top-0 overflow-visible flex-shrink-0 border-edge transition-[width] duration-300 ease-in-out`}
     >
-      <div className="px-6 py-5 border-b border-edge">
-        <Brand />
+      <div
+        className={`flex items-center border-b border-edge ${
+          isCollapsed
+            ? 'flex-col justify-center gap-3 px-3 py-5'
+            : 'justify-between px-4 py-5'
+        }`}
+      >
+        <Brand collapsed={isCollapsed} />
+        <button
+          type="button"
+          aria-label={toggleLabel}
+          aria-expanded={!isCollapsed}
+          onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+          className="group relative shrink-0 rounded-lg p-2 text-muted hover:bg-gray-50"
+        >
+          {isCollapsed ? (
+            <NavArrowRight className="h-5 w-5" aria-hidden="true" focusable="false" />
+          ) : (
+            <NavArrowLeft className="h-5 w-5" aria-hidden="true" focusable="false" />
+          )}
+          <span
+            role="tooltip"
+            aria-hidden="true"
+            className="pointer-events-none absolute left-full top-1/2 z-[100] ml-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 invisible transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+          >
+            {toggleLabel}
+          </span>
+        </button>
       </div>
 
       <ul className="flex flex-col gap-1 p-3 flex-1" role="list">
         {NAV_LINKS.map((link) => (
           <li key={link.to}>
-            <NavLink to={link.to} className={linkClass} aria-label={link.label}>
+            <NavLink
+              to={link.to}
+              className={(linkState) => linkClass(linkState, isCollapsed)}
+              aria-label={link.label}
+            >
               {({ isActive }) => (
                 <>
                   <Icon name={link.icon} />
-                  {link.label}
-                  {isActive && (
+                  {!isCollapsed && <span>{link.label}</span>}
+                  {isActive && !isCollapsed && (
                     <span
                       className="ml-auto w-1.5 h-1.5 rounded-full bg-primary shrink-0"
                       aria-hidden="true"
                     />
+                  )}
+                  {isCollapsed && (
+                    <span
+                      role="tooltip"
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-full top-1/2 z-[100] ml-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 invisible transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+                    >
+                      {link.label}
+                    </span>
                   )}
                 </>
               )}
@@ -67,10 +114,26 @@ function Sidebar() {
         ))}
       </ul>
 
-      <div className={logoutZoneClass}>
-        <button type="button" onClick={logout} className={logoutButtonClass}>
+      <div className={`${logoutZoneClass} ${isCollapsed ? 'px-2' : ''}`}>
+        <button
+          type="button"
+          onClick={logout}
+          aria-label="Cerrar sesión"
+          className={`${logoutButtonClass} group relative ${
+            isCollapsed ? 'justify-center px-0' : ''
+          }`}
+        >
           <Icon name="logout" />
-          Cerrar sesión
+          {!isCollapsed && <span>Cerrar sesión</span>}
+          {isCollapsed && (
+            <span
+              role="tooltip"
+              aria-hidden="true"
+              className="pointer-events-none absolute left-full top-1/2 z-[100] ml-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 invisible transition-opacity group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+            >
+              Cerrar sesión
+            </span>
+          )}
         </button>
       </div>
     </nav>
